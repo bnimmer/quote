@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Creator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .form-container { display: flex; flex-wrap: wrap; gap: 10px; }
+        input, button { padding: 10px; font-size: 16px; }
+        input { flex: 1 1 100%; }
+        button { flex: 1 1 100%; }
+        @media (min-width: 600px) {
+            input { flex: 1 1 auto; }
+            button { flex: 0 0 auto; }
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .btn { margin: 10px 0; padding: 10px; cursor: pointer; width: 100%; }
+    </style>
+</head>
+<body>
+    <h2>Create a Quote</h2>
+    <div class="form-container">
+        <input type="text" id="task" placeholder="Task Description">
+        <input type="number" id="hours" placeholder="Estimated Hours">
+        <input type="number" id="cost" placeholder="Cost">
+        <button class="btn" onclick="addTask()">Add Task</button>
+    </div>
+
+    <table id="quoteTable">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Task</th>
+                <th>Hours</th>
+                <th>Cost</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h3>Total Hours: <span id="totalHours">0</span></h3>
+    <h3>Total Cost: $<span id="totalCost">0.00</span></h3>
+
+    <button class="btn" onclick="exportPDF()">Export to PDF</button>
+    <button class="btn" onclick="exportExcel()">Export to Excel</button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        let tasks = [];
+        function addTask() {
+            const task = document.getElementById('task').value;
+            const hours = parseFloat(document.getElementById('hours').value);
+            const cost = parseFloat(document.getElementById('cost').value);
+
+            if (!task || isNaN(hours) || isNaN(cost)) {
+                alert('Please fill all fields correctly.');
+                return;
+            }
+
+            tasks.push({ task, hours, cost });
+            updateTable();
+            document.getElementById('task').value = '';
+            document.getElementById('hours').value = '';
+            document.getElementById('cost').value = '';
+        }
+
+        function updateTable() {
+            const tbody = document.querySelector('#quoteTable tbody');
+            tbody.innerHTML = '';
+            let totalHours = 0, totalCost = 0;
+
+            tasks.forEach((t, i) => {
+                totalHours += t.hours;
+                totalCost += t.cost;
+                const row = `<tr>
+                    <td>${i + 1}</td>
+                    <td>${t.task}</td>
+                    <td>${t.hours}</td>
+                    <td>$${t.cost.toFixed(2)}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+
+            document.getElementById('totalHours').innerText = totalHours;
+            document.getElementById('totalCost').innerText = totalCost.toFixed(2);
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("Quote Summary", 10, 10);
+            let y = 20;
+            tasks.forEach((t, i) => {
+                doc.text(`${i + 1}. ${t.task} - ${t.hours} hrs - $${t.cost.toFixed(2)}`, 10, y);
+                y += 10;
+            });
+            doc.text(`Total Hours: ${document.getElementById('totalHours').innerText}`, 10, y + 10);
+            doc.text(`Total Cost: $${document.getElementById('totalCost').innerText}`, 10, y + 20);
+            doc.save('quote.pdf');
+        }
+
+        function exportExcel() {
+            const wb = XLSX.utils.book_new();
+            const wsData = [["Task", "Hours", "Cost"]];
+            tasks.forEach(t => wsData.push([t.task, t.hours, t.cost]));
+            wsData.push(["Total", document.getElementById('totalHours').innerText, document.getElementById('totalCost').innerText]);
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, "Quote");
+            XLSX.writeFile(wb, "quote.xlsx");
+        }
+    </script>
+</body>
+</html>
